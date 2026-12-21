@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Codes 复制按钮</title>
+<!-- 标签页图标：随明暗主题自动切换 light.svg / dark.svg -->
+<link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: light)" href="light.svg">
+<link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: dark)" href="dark.svg">
 <style>
   :root {
     --bg: #f2f4f8;
@@ -16,6 +19,22 @@
     --ok: #16a34a;
     --ok-soft: #e7f6ec;
   }
+
+  /* ===== 暗色主题（跟随系统自动切换） ===== */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c;
+      --card: #1c2029;
+      --text: #e7eaf0;
+      --sub: #9aa3b2;
+      --line: #2a2f3a;
+      --accent: #6b9bff;
+      --accent-soft: #1e2a44;
+      --ok: #34c77b;
+      --ok-soft: #16301f;
+    }
+  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
@@ -25,8 +44,15 @@
     padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
   }
   .wrap { max-width: 560px; margin: 0 auto; }
-  header h1 { font-size: 20px; margin: 0 0 4px; }
-  header p { font-size: 13px; color: var(--sub); margin: 0 0 14px; }
+
+  .title-row { display: flex; align-items: center; gap: 10px; }
+  .theme-icon { width: 24px; height: 24px; flex: none; }
+  header h1 { font-size: 20px; margin: 0; }
+  header p { font-size: 13px; color: var(--sub); margin: 6px 0 14px; }
+
+  /* 图标随主题自动切换：浅色背景用 light.svg，深色背景用 dark.svg */
+  @media (prefers-color-scheme: dark) { .icon-light { display: none; } }
+  @media (prefers-color-scheme: light) { .icon-dark { display: none; } }
 
   .toolbar {
     display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;
@@ -75,7 +101,11 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Codes 复制按钮</h1>
+    <div class="title-row">
+      <img class="theme-icon icon-light" src="light.svg" alt="GitHub">
+      <img class="theme-icon icon-dark" src="dark.svg" alt="GitHub">
+      <h1>Codes 复制按钮</h1>
+    </div>
     <p>自动读取同目录下的 codes.txt，每行生成一个复制按钮。</p>
   </header>
 
@@ -176,7 +206,6 @@
       render(codes);
       setStatus(`读取成功，共 ${codes.length} 条`, "ok");
     } catch (e) {
-      // 浏览器直接打开本地文件时，fetch 可能被拦截，使用兜底数据并提示手动选择
       render(FALLBACK_CODES);
       setStatus("未能读取到 codes.txt，已展示内置内容", "error");
     }
