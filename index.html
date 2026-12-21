@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Codes 复制按钮</title>
+<style>
+  :root {
+    --bg: #f2f4f8;
+    --card: #ffffff;
+    --text: #1c2330;
+    --sub: #6b7280;
+    --line: #e6e9ef;
+    --accent: #2563eb;
+    --accent-soft: #e8f0fe;
+    --ok: #16a34a;
+    --ok-soft: #e7f6ec;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { font-size: 13px; color: var(--sub); margin: 0 0 14px; }
+
+  .toolbar {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .status { font-size: 13px; color: var(--sub); flex: 1; min-width: 120px; }
+  .status.error { color: #dc2626; }
+  .status.ok { color: var(--ok); }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 12px 12px 14px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  }
+  .code {
+    flex: 1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    word-break: break-all;
+  }
+  .idx { font-size: 12px; color: var(--sub); margin-right: 2px; min-width: 22px; }
+  .copy-btn {
+    border: none;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .copy-btn:active { transform: scale(0.96); }
+  .copy-btn.copied { background: var(--ok-soft); color: var(--ok); }
+
+  .empty {
+    text-align: center; color: var(--sub); font-size: 14px; padding: 40px 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Codes 复制按钮</h1>
+    <p>自动读取同目录下的 codes.txt，每行生成一个复制按钮。</p>
+  </header>
+
+  <div class="toolbar">
+    <span id="status" class="status">正在读取 codes.txt …</span>
+  </div>
+
+  <div id="list" class="list"></div>
+</div>
+
+<script>
+  // 内置兜底数据（若本地 codes.txt 无法被读取时展示）
+  const FALLBACK_CODES = [
+    "08fb8-3e130","aba6e-cc903","69dd0-352c6","99f0b-047a0",
+    "84177-165c7","29e8a-df096","8cafd-6344e","1e6ce-c9860",
+    "e7ac7-ec9e3","03c4a-1fe95","9bc0f-7dab3","7ee2a-6c2b9",
+    "a61eb-a7325","28ae5-d425c","13498-91973","d8185-e0c71"
+  ];
+
+  const listEl = document.getElementById("list");
+  const statusEl = document.getElementById("status");
+
+  function parseText(text) {
+    return text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
+
+  function render(codes) {
+    listEl.innerHTML = "";
+    if (!codes.length) {
+      listEl.innerHTML = '<div class="empty">没有可复制的内容</div>';
+      return;
+    }
+    codes.forEach((code, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = i + 1;
+
+      const codeEl = document.createElement("span");
+      codeEl.className = "code";
+      codeEl.textContent = code;
+
+      const btn = document.createElement("button");
+      btn.className = "copy-btn";
+      btn.textContent = "复制";
+      btn.addEventListener("click", () => doCopy(code, btn));
+
+      row.append(idx, codeEl, btn);
+      listEl.appendChild(row);
+    });
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 走兜底 */ }
+    }
+    // 兜底：隐藏 textarea + execCommand
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function doCopy(code, btn) {
+    const ok = await copyText(code);
+    if (ok) {
+      btn.textContent = "已复制";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "复制";
+        btn.classList.remove("copied");
+      }, 1200);
+    } else {
+      btn.textContent = "失败";
+      setTimeout(() => { btn.textContent = "复制"; }, 1200);
+    }
+  }
+
+  function setStatus(msg, type) {
+    statusEl.textContent = msg;
+    statusEl.className = "status" + (type ? " " + type : "");
+  }
+
+  async function init() {
+    try {
+      const resp = await fetch("./codes.txt");
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const text = await resp.text();
+      const codes = parseText(text);
+      render(codes);
+      setStatus(`读取成功，共 ${codes.length} 条`, "ok");
+    } catch (e) {
+      // 浏览器直接打开本地文件时，fetch 可能被拦截，使用兜底数据并提示手动选择
+      render(FALLBACK_CODES);
+      setStatus("未能读取到 codes.txt，已展示内置内容", "error");
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
